@@ -1,0 +1,5 @@
+{{ if ne .chezmoi.os "darwin" }}
+# Ghostty / herdr の設定は Mac にだけ配る
+.config/herdr
+Library
+{{ end }}

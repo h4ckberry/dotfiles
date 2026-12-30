@@ -1,0 +1,47 @@
+onboarding = false
+
+[ui]
+agent_panel_sort = "spaces"
+pane_borders = true
+
+accent = "#89b4fa"
+
+# 左サイドバーを細く
+sidebar_width = 18
+sidebar_min_width = 18
+sidebar_max_width = 22
+
+# ペイン間の余白をなくして境界線を共有
+pane_gaps = false
+
+# 右端のスクロールバー1列を消す
+pane_scrollbars = false
+
+# 1タブしかない時は上部タブバーを隠す
+hide_tab_bar_when_single_tab = true
+
+
+[keys]
+prefix = "ctrl+1"
+
+# サイドバー
+toggle_sidebar = "cmd+b"
+
+# ペイン最大化
+zoom = "cmd+shift+enter"
+
+# ペイン移動
+cycle_pane_previous = "cmd+["
+cycle_pane_next = "cmd+]"
+
+# ペイン分割
+split_vertical = "cmd+d"
+split_horizontal = "cmd+shift+d"
+
+# タブ
+new_tab = "cmd+t"
+previous_tab = "cmd+shift+["
+next_tab = "cmd+shift+]"
+
+# 閉じる
+close_pane = "cmd+w"

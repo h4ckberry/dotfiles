@@ -1,0 +1,157 @@
+# ============================================================
+# Ghostty
+# Quick Terminal中心の設定
+# ============================================================
+
+
+# ------------------------------------------------------------
+# Quick Terminal
+# ------------------------------------------------------------
+
+# Ctrl+Qでどこからでも表示・非表示
+keybind = global:ctrl+q=toggle_quick_terminal
+
+# Cmd+EnterでQuick Terminalを全画面化／解除
+keybind = cmd+enter=toggle_fullscreen
+
+# 画面下から表示
+quick-terminal-position = bottom
+
+# 高さ70%、横幅100%
+quick-terminal-size = 70%,100%
+
+# マウスカーソルがあるディスプレイに表示
+quick-terminal-screen = mouse
+
+# 他アプリにフォーカスしたら自動で閉じる
+quick-terminal-autohide = true
+
+# デスクトップを切り替えても現在のSpaceについてくる
+quick-terminal-space-behavior = move
+
+# 開閉アニメーション
+quick-terminal-animation-duration = 0.15
+
+
+# ------------------------------------------------------------
+# 起動
+# ------------------------------------------------------------
+
+# Ghostty起動時に通常ウィンドウを表示しない
+# Quick Terminal専用運用
+initial-window = false
+# 起動時にherdr実行
+initial-command = /opt/homebrew/bin/herdr
+
+# ------------------------------------------------------------
+# テーマ
+# ------------------------------------------------------------
+
+theme = tokyonight
+
+
+# ------------------------------------------------------------
+# フォント
+# ------------------------------------------------------------
+
+# 英数字・コード
+font-family = "JetBrains Mono"
+
+# 日本語フォールバック
+font-family = "BIZ UDGothic Bold"
+
+# 元の15から2段階小さく
+font-size = 13
+
+# macOSで文字を少し太くする
+font-thicken = true
+
+
+# ------------------------------------------------------------
+# 背景
+# ------------------------------------------------------------
+
+background-opacity = 0.78
+background-blur = 20
+
+# tmux / Neovim等が背景色を設定した場合にも透過を適用
+background-opacity-cells = true
+
+
+# ------------------------------------------------------------
+# ペイン
+# ------------------------------------------------------------
+
+# 非アクティブペインを暗くする
+unfocused-split-opacity = 0.7
+
+
+# ------------------------------------------------------------
+# カーソル
+# ------------------------------------------------------------
+
+cursor-opacity = 0.8
+cursor-color = ffffff
+
+
+# ------------------------------------------------------------
+# ウィンドウ
+# ------------------------------------------------------------
+
+window-padding-x = 2
+window-padding-y = 2
+window-padding-balance = true
+window-save-state = never
+
+
+# ------------------------------------------------------------
+# Shell Integration
+# ------------------------------------------------------------
+
+shell-integration = detect
+
+
+# ------------------------------------------------------------
+# macOS
+# ------------------------------------------------------------
+
+# 通常ウィンドウを開いた場合もタイトルバーを表示しない
+macos-titlebar-style = hidden
+
+# OptionキーをAltとして利用
+macos-option-as-alt = true
+
+# パスワード入力時にSecure Inputを有効化
+macos-auto-secure-input = true
+
+# 全画面時はmacOSメニューバーも隠す
+macos-non-native-fullscreen = true
+
+
+# ------------------------------------------------------------
+# 操作性
+# ------------------------------------------------------------
+
+# 選択した文字列を自動コピー
+copy-on-select = clipboard
+
+# 半透明背景でも文字の視認性を確保
+minimum-contrast = 2
+
+# Codex等の長い出力を保持
+scrollback-limit = 100000000
+
+# ------------------------------------------------------------
+# Herdrに渡すため、Ghostty側では処理しない
+# ------------------------------------------------------------
+keybind = cmd+[=unbind
+keybind = cmd+]=unbind
+
+keybind = cmd+shift+[=unbind
+keybind = cmd+shift+]=unbind
+
+keybind = cmd+d=unbind
+keybind = cmd+shift+d=unbind
+
+keybind = cmd+t=unbind
+keybind = cmd+w=unbind

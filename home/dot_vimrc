@@ -1,0 +1,503 @@
+" ============================================================
+" .vimrc
+" Ghostty (Quick Terminal) + herdr 前提 / メモ用途特化
+" macOS 同梱 vim (-clipboard) で動作する範囲に限定
+" ============================================================
+
+set nocompatible
+
+
+" ------------------------------------------------------------
+" 基本変数
+" ------------------------------------------------------------
+
+" ノート置き場。ここだけ変えれば全機能が追随する
+let g:notes_dir = expand('~/notes')
+
+let mapleader = "\<Space>"
+nnoremap <Space> <Nop>
+
+
+" ------------------------------------------------------------
+" 日本語
+" ------------------------------------------------------------
+
+set encoding=utf-8
+scriptencoding utf-8
+
+" cp932/euc-jp のメモを開いても化けないように
+set fileencodings=utf-8,cp932,euc-jp,iso-2022-jp,latin1
+set fileformats=unix,dos,mac
+
+" 日本語の行連結時に余計な半角スペースを入れない (日本語メモでは必須級)
+set formatoptions+=mM
+set formatoptions-=t
+
+" 全角記号の幅ズレ対策
+set ambiwidth=single
+
+
+" ------------------------------------------------------------
+" モード切り替えの体感速度
+" macos-option-as-alt = true により Option が ESC プレフィックスを
+" 送るため、ttimeoutlen を詰めないと Ctrl-[ 離脱が明確に遅れる
+" ------------------------------------------------------------
+
+set timeout
+set ttimeout
+set timeoutlen=1000
+set ttimeoutlen=10
+
+" Escape は Ctrl-[ を使う (vim 標準で完全に等価)
+" jj / jk 系は日本語入力中の誤爆が多いので入れていない
+
+
+" ------------------------------------------------------------
+" IME (任意)
+" macism または im-select があればインサート離脱時に英数へ戻す
+"   brew install laishulu/homebrew/macism
+" 未インストールなら何も起きない
+" ------------------------------------------------------------
+
+if executable('macism')
+  let s:im_cmd = 'macism'
+elseif executable('im-select')
+  let s:im_cmd = 'im-select'
+else
+  let s:im_cmd = ''
+endif
+
+if s:im_cmd !=# ''
+  augroup ImeReset
+    autocmd!
+    autocmd InsertLeave * call job_start([s:im_cmd, 'com.apple.keylayout.ABC'])
+  augroup END
+endif
+
+
+" ------------------------------------------------------------
+" 表示
+" Quick Terminal は 高さ70% / 幅100%。縦が足りないので1行の重みが大きい
+" ------------------------------------------------------------
+
+syntax enable
+set display=lastline
+set laststatus=2
+set cmdheight=1
+
+" herdr がタブバーを持っているので二重に出さない
+set showtabline=0
+
+" statusline に集約して1行節約
+set noruler
+set noshowmode
+
+" ハイブリッド行番号: カーソル行は絶対値、他は相対値
+" (5j / 3k のような相対移動を強化するため)
+"
+" マウスドラッグでのコピーは行番号の桁を巻き込みうるため
+" (Ghostty の copy-on-select は画面上の見た目通りに矩形選択する)、
+" コピーは基本 Space+y (ビジュアル選択 -> pbcopy, 後述) に一本化する。
+" マウスでどうしても選択したい時は Space+l で一旦非表示にできる。
+set number
+set relativenumber
+if has('signs')
+  set signcolumn=no
+endif
+
+" 行番号を2値でトグル: ハイブリッド(オン) <-> 非表示(オフ)
+function! s:ToggleNumber() abort
+  if &number || &relativenumber
+    set nonumber
+    set norelativenumber
+    echo 'number: off'
+  else
+    set number
+    set relativenumber
+    echo 'number: hybrid'
+  endif
+endfunction
+nnoremap <silent> <leader>l :call <SID>ToggleNumber()<CR>
+
+set scrolloff=2
+set sidescrolloff=5
+
+" 長文メモの折り返しを読みやすく
+set wrap
+set linebreak
+set breakindent
+set showbreak=↪\ 
+
+set list
+set listchars=tab:»\ ,trail:·,nbsp:␣
+
+set title
+set titlestring=vim:\ %t
+
+
+" ------------------------------------------------------------
+" 配色
+" termguicolors を"あえて有効にしない"ことで Ghostty の
+" tokyonight 16色パレットをそのまま使い、自動的に色を揃える
+" ------------------------------------------------------------
+
+set background=dark
+silent! colorscheme habamax
+
+" background-opacity = 0.78 を活かすため背景を塗りつぶさない
+highlight Normal     ctermbg=NONE guibg=NONE
+highlight NonText    ctermbg=NONE guibg=NONE
+highlight LineNr     ctermbg=NONE guibg=NONE
+highlight EndOfBuffer ctermbg=NONE guibg=NONE
+
+" 最小限の statusline
+set statusline=
+set statusline+=\ %f
+set statusline+=\ %m%r
+set statusline+=%=
+set statusline+=\ %{&fileencoding}
+set statusline+=\ %l:%c
+set statusline+=\ %P\ 
+
+
+" ------------------------------------------------------------
+" マウスは vim に渡さない
+" Ghostty の copy-on-select = clipboard と
+" scrollback-limit を殺さないため
+" ------------------------------------------------------------
+
+set mouse=
+set ttymouse=
+
+
+" ------------------------------------------------------------
+" 編集
+" ------------------------------------------------------------
+
+set hidden
+set autoread
+set backspace=indent,eol,start
+set whichwrap=b,s,<,>,[,]
+set virtualedit=block
+set nostartofline
+
+set expandtab
+set tabstop=4
+set shiftwidth=4
+set softtabstop=4
+set autoindent
+set smartindent
+
+" ファイル退避先を一箇所に
+set backupdir=~/.vim/backup//
+set directory=~/.vim/swap//
+if has('persistent_undo')
+  set undofile
+  set undodir=~/.vim/undo//
+endif
+
+for s:dir in ['backup', 'swap', 'undo']
+  let s:path = expand('~/.vim/' . s:dir)
+  if !isdirectory(s:path)
+    call mkdir(s:path, 'p', 0700)
+  endif
+endfor
+
+" 前回のカーソル位置を復元
+augroup RestoreCursor
+  autocmd!
+  autocmd BufReadPost *
+        \ if line("'\"") > 0 && line("'\"") <= line("$") |
+        \   execute "normal! g`\"" |
+        \ endif
+augroup END
+
+" Quick Terminal は autohide なのでフォーカスを失う機会が多い
+" その瞬間に自動保存する
+set autowriteall
+augroup AutoSaveOnBlur
+  autocmd!
+  autocmd FocusLost,BufLeave * silent! wall
+augroup END
+
+
+" ------------------------------------------------------------
+" 検索
+" ------------------------------------------------------------
+
+set ignorecase
+set smartcase
+set incsearch
+set hlsearch
+set wrapscan
+
+" Ctrl-[ 二度押しでハイライト解除
+nnoremap <silent> <Esc><Esc> :nohlsearch<CR>
+
+set wildmenu
+set wildmode=longest:full,full
+set wildignorecase
+set wildignore+=*.o,*.obj,*.pyc,.git/*,node_modules/*
+
+" ripgrep があれば使う
+if executable('rg')
+  set grepprg=rg\ --vimgrep\ --smart-case\ --hidden\ --glob\ !.git
+  set grepformat=%f:%l:%c:%m
+endif
+
+
+" ------------------------------------------------------------
+" Emacs キーバインド
+" インサートモードとコマンドラインモードのみに限定する
+" ノーマルモードには一切持ち込まない
+" ------------------------------------------------------------
+
+" --- インサートモード ---
+inoremap <C-a> <C-o>^
+inoremap <C-e> <C-o>$
+inoremap <C-f> <Right>
+inoremap <C-b> <Left>
+inoremap <C-d> <Del>
+inoremap <C-k> <C-o>D
+" C-n / C-p は本来キーワード補完だが、Emacs の行移動を優先して上書き
+inoremap <C-n> <Down>
+inoremap <C-p> <Up>
+" C-h / C-w / C-u は vim 標準で既に Emacs 相当のため未定義
+" 注: C-k の digraph 入力は <C-v>u+コードポイント で代用
+" 注: キーワード補完が必要な場面は <C-x><C-n> / <C-x><C-p> で代替可能
+
+" --- コマンドラインモード ---
+cnoremap <C-a> <Home>
+cnoremap <C-e> <End>
+cnoremap <C-f> <Right>
+cnoremap <C-b> <Left>
+cnoremap <C-d> <Del>
+cnoremap <C-h> <BS>
+" コマンドラインウィンドウは q: / q/ で開く
+
+
+" ------------------------------------------------------------
+" クリップボード (Raycast Clipboard History 前提)
+"
+" 方針: 通常の yank / 削除はローカルレジスタに留める。
+"       x や dd まで履歴に流すと Raycast 側がノイズで埋まるため、
+"       明示的に指定したものだけをペーストボードへ送る。
+"
+" したがって clipboard=unnamed / unnamedplus は意図的に設定しない。
+" macOS 同梱 vim が -clipboard なのは、この用途では都合が良い。
+" ------------------------------------------------------------
+
+set clipboard=
+
+" 選択範囲を文字単位のまま取得する (行単位に丸めない)
+function! s:SelectedText() abort
+  let l:save = getreginfo('"')
+  silent normal! gvy
+  let l:text = @"
+  call setreg('"', l:save)
+  return l:text
+endfunction
+
+function! s:ToPasteboard(text) abort
+  if !executable('pbcopy')
+    " macOS 以外 (Codespaces など): vim 内のレジスタに入れ、Space+p で貼る
+    call setreg('"', a:text)
+    echo 'yanked (vim only): ' . strchars(a:text) . ' chars'
+    return
+  endif
+  call system('pbcopy', a:text)
+  echo 'copied: ' . strchars(a:text) . ' chars'
+endfunction
+
+" 選択範囲を Raycast へ
+xnoremap <silent> <leader>y :<C-u>call <SID>ToPasteboard(<SID>SelectedText())<CR>
+
+" 現在行を Raycast へ
+nnoremap <silent> <leader>yy :call <SID>ToPasteboard(getline('.'))<CR>
+
+" バッファ全体を Raycast へ
+nnoremap <silent> <leader>Y :call <SID>ToPasteboard(join(getline(1,'$'), "\n"))<CR>
+
+" ファイルパスを Raycast へ (メモの相互参照で地味に効く)
+nnoremap <silent> <leader>yp :call <SID>ToPasteboard(expand('%:p'))<CR>
+
+" ペーストボードから読み込み
+if executable('pbpaste')
+  nnoremap <silent> <leader>p :read !pbpaste<CR>
+else
+  nnoremap <silent> <leader>p :put<CR>
+endif
+
+" bracketed paste を殺さないため paste は常に off にしておく。
+" Ghostty が正しく括ってくれるので cmd+v も Raycast の履歴ペーストも
+" ノーマル / インサートどちらでもそのまま貼れる。pastetoggle は不要。
+set nopaste
+
+
+" ------------------------------------------------------------
+" ウィンドウ分割は herdr に委譲する
+" vim は 1ペイン1エディタに徹し、切り替えはバッファのみ
+" (cmd+d / cmd+shift+d / cmd+[ / cmd+] は herdr が持つ)
+" ------------------------------------------------------------
+
+set splitright
+set splitbelow
+
+nnoremap <silent> <C-n> :bnext<CR>
+nnoremap <silent> <C-p> :bprevious<CR>
+nnoremap <leader>b :ls<CR>:b<Space>
+nnoremap <silent> <leader>d :bdelete<CR>
+
+" 注: Ctrl-q は Ghostty が global で奪っているため vim には届かない
+"     矩形選択は Ctrl-v を使う
+
+
+" ------------------------------------------------------------
+" ノート機能 (プラグインゼロ)
+" ------------------------------------------------------------
+
+execute 'set path+=' . escape(g:notes_dir, ' ') . '/**'
+set suffixesadd=.md
+
+" クイックスイッチャー相当 (wildmenu 補完)
+nnoremap <leader>o :find<Space>
+
+" 全文検索 -> quickfix
+command! -nargs=+ Notes execute 'silent grep! ' . <q-args> . ' ' . g:notes_dir | copen
+nnoremap <leader>/ :Notes<Space>
+
+" デイリーノート
+function! s:DailyNote() abort
+  let l:dir = g:notes_dir . '/daily'
+  if !isdirectory(l:dir)
+    call mkdir(l:dir, 'p', 0700)
+  endif
+  let l:file = l:dir . '/' . strftime('%Y-%m-%d') . '.md'
+  execute 'edit' fnameescape(l:file)
+  if line('$') == 1 && getline(1) ==# ''
+    call setline(1, ['# ' . strftime('%Y-%m-%d (%a)'), '', ''])
+    normal! G
+  endif
+endfunction
+command! Daily call s:DailyNote()
+nnoremap <silent> <leader>nd :Daily<CR>
+
+" タイムスタンプ挿入
+inoremap <silent> <C-g><C-t> <C-r>=strftime('%H:%M')<CR>
+nnoremap <silent> <leader>nt :put =strftime('## %H:%M')<CR>
+
+" [[wiki link]] を gf で開く
+function! s:FollowWikiLink() abort
+  let l:line = getline('.')
+  let l:col = col('.')
+  let l:start = 0
+  while 1
+    let l:m = matchstrpos(l:line, '\[\[[^]]\+\]\]', l:start)
+    if l:m[1] < 0
+      break
+    endif
+    if l:col > l:m[1] && l:col <= l:m[2]
+      let l:name = l:m[0][2:-3]
+      let l:target = g:notes_dir . '/' . l:name . '.md'
+      execute 'edit' fnameescape(l:target)
+      return
+    endif
+    let l:start = l:m[2]
+  endwhile
+  normal! gf
+endfunction
+
+" バックリンク一覧
+function! s:Backlinks() abort
+  let l:name = expand('%:t:r')
+  if l:name ==# ''
+    echo 'no file'
+    return
+  endif
+  execute 'silent grep! ' . shellescape('\[\[' . l:name . '\]\]') . ' ' . g:notes_dir
+  copen
+endfunction
+command! Backlinks call s:Backlinks()
+
+
+" ------------------------------------------------------------
+" AI 連携
+" herdr -> vim -> terminal の入れ子を避け、
+" "ペインを開く" のではなく "テキストを流す" 方向に限定する
+" Claude Code のセッション自体は herdr のペインで持つ
+" ------------------------------------------------------------
+
+" 選択範囲を推敲して置換
+xnoremap <leader>ar :!claude -p "次の日本語を自然に推敲して。説明や前置きは不要、本文のみ返す"<CR>
+
+" 選択範囲を英訳して置換
+xnoremap <leader>ae :!claude -p "次の日本語を自然な英語に翻訳して。説明は不要、訳文のみ返す"<CR>
+
+" 選択範囲を要約して置換
+xnoremap <leader>as :!claude -p "次の文章を3行で要約して。説明は不要、要約のみ返す"<CR>
+
+" バッファ全体について質問し、結果を新規バッファで受ける
+function! s:AskClaude(prompt) abort
+  let l:body = join(getline(1, '$'), "\n")
+  let l:out = system('claude -p ' . shellescape(a:prompt), l:body)
+  new
+  setlocal buftype=nofile bufhidden=wipe noswapfile filetype=markdown
+  call setline(1, split(l:out, "\n"))
+endfunction
+command! -nargs=1 Ask call s:AskClaude(<q-args>)
+nnoremap <leader>aa :Ask<Space>
+
+
+" ------------------------------------------------------------
+" markdown
+" ------------------------------------------------------------
+
+augroup MarkdownSetup
+  autocmd!
+  autocmd BufRead,BufNewFile *.md setlocal filetype=markdown
+  autocmd FileType markdown setlocal
+        \ shiftwidth=2 tabstop=2 softtabstop=2
+        \ conceallevel=0 spell spelllang=en_us
+        \ textwidth=0 nolist
+  autocmd FileType markdown nnoremap <buffer> <silent> gf :call <SID>FollowWikiLink()<CR>
+  autocmd FileType markdown nnoremap <buffer> <silent> <CR> :call <SID>FollowWikiLink()<CR>
+  autocmd FileType markdown nnoremap <buffer> <silent> <leader>nb :Backlinks<CR>
+augroup END
+
+
+" ------------------------------------------------------------
+" quickfix
+" ------------------------------------------------------------
+
+augroup QuickfixSetup
+  autocmd!
+  autocmd FileType qf setlocal nowrap
+  autocmd FileType qf nnoremap <buffer> q :cclose<CR>
+augroup END
+
+nnoremap <silent> <leader>j :cnext<CR>
+nnoremap <silent> <leader>k :cprevious<CR>
+
+
+" ------------------------------------------------------------
+" その他
+" ------------------------------------------------------------
+
+set belloff=all
+set shortmess+=I
+set history=1000
+set updatetime=300
+set lazyredraw
+set ttyfast
+
+filetype plugin indent on
+
+" 素早い保存 / 終了
+nnoremap <silent> <leader>w :write<CR>
+nnoremap <silent> <leader>q :quit<CR>
+
+" 表示行single移動 (折り返しメモで直感的に)
+nnoremap j gj
+nnoremap k gk
+xnoremap j gj
+xnoremap k gk
